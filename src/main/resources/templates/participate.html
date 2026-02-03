@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>参与活动 - 营销活动平台</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎁 营销活动平台</h1>
+            <nav>
+                <a href="/">首页</a>
+                <a href="/campaigns/manage">活动管理</a>
+                <a href="/participate" class="active">参与活动</a>
+            </nav>
+        </header>
+
+        <main>
+            <section class="section">
+                <h2>🎯 选择活动参与</h2>
+                
+                <div th:if="${#lists.isEmpty(campaigns)}" class="empty">
+                    暂无可参与的活动，<a href="/campaigns/manage">去创建</a>
+                </div>
+
+                <div class="participate-grid">
+                    <!-- 左侧：活动列表 -->
+                    <div class="campaign-selection">
+                        <h3>选择活动</h3>
+                        <div class="campaign-options">
+                            <div th:each="campaign : ${campaigns}" 
+                                 class="campaign-option" 
+                                 th:data-id="${campaign.id}"
+                                 onclick="selectCampaign(this)">
+                                <div class="option-header">
+                                    <strong th:text="${campaign.name}">活动名</strong>
+                                    <span class="badge" th:classappend="${campaign.type}" 
+                                          th:text="${campaign.type}">类型</span>
+                                </div>
+                                <p th:text="${campaign.description}" class="option-desc">描述</p>
+                                <div class="option-meta">
+                                    <span class="ongoing">🔥 进行中</span>
+                                    <span th:if="${campaign.totalStock > 0}"
+                                          th:text="'剩余: ' + ${campaign.totalStock - campaign.usedStock}">剩余</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：参与表单 -->
+                    <div class="participate-form">
+                        <h3>填写参与信息</h3>
+                        <form id="participateForm">
+                            <input type="hidden" id="campaignId" name="campaignId">
+                            
+                            <div class="form-group">
+                                <label>选择用户 *</label>
+                                <div class="user-selection">
+                                    <div th:each="user : ${users}" class="user-option" 
+                                         th:data-id="${user.id}" onclick="selectUser(this)">
+                                        <div class="avatar-small" th:text="${#strings.substring(user.nickname, 0, 1)}">A</div>
+                                        <div>
+                                            <div th:text="${user.nickname}">昵称</div>
+                                            <small th:text="${user.userType}">类型</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="userId" name="userId" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>订单金额 *</label>
+                                <input type="number" id="orderAmount" name="orderAmount" 
+                                       step="0.01" min="0" value="100" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>参与渠道</label>
+                                <select id="channel" name="channel">
+                                    <option value="WEB">网页</option>
+                                    <option value="APP">APP</option>
+                                    <option value="MINI_PROGRAM">小程序</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>商品分类</label>
+                                <select id="productCategory" name="productCategory">
+                                    <option value="">-- 请选择 --</option>
+                                    <option value="ELECTRONICS">数码电器</option>
+                                    <option value="CLOTHING">服装服饰</option>
+                                    <option value="FOOD">食品饮料</option>
+                                    <option value="HOME">家居用品</option>
+                                </select>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-large">🎉 立即参与</button>
+                            </div>
+                        </form>
+
+                        <!-- 结果展示区域 -->
+                        <div id="resultArea" class="result-area" style="display: none;">
+                            <div id="resultContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>📝 我的参与记录</h2>
+                <div class="form-group">
+                    <label>选择用户查看记录：</label>
+                    <select id="historyUserId" onchange="loadParticipationHistory()">
+                        <option value="">-- 选择用户 --</option>
+                        <option th:each="user : ${users}" th:value="${user.id}" 
+                                th:text="${user.nickname} + ' (' + ${user.userType} + ')'">用户</option>
+                    </select>
+                </div>
+                <div id="historyArea"></div>
+            </section>
+        </main>
+
+        <footer>
+            <p>营销活动平台 Demo</p>
+        </footer>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

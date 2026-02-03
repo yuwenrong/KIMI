@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>活动管理 - 营销活动平台</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎁 营销活动平台</h1>
+            <nav>
+                <a href="/">首页</a>
+                <a href="/campaigns/manage" class="active">活动管理</a>
+                <a href="/participate">参与活动</a>
+            </nav>
+        </header>
+
+        <main>
+            <section class="section">
+                <div class="section-header">
+                    <h2>➕ 创建活动</h2>
+                </div>
+                
+                <form id="campaignForm" class="form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>活动名称 *</label>
+                            <input type="text" name="name" required placeholder="输入活动名称">
+                        </div>
+                        <div class="form-group">
+                            <label>活动类型 *</label>
+                            <select name="type" required>
+                                <option value="DISCOUNT">折扣</option>
+                                <option value="FULL_REDUCTION">满减</option>
+                                <option value="GIFT">赠品</option>
+                                <option value="POINTS">积分</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>活动描述</label>
+                        <textarea name="description" rows="2" placeholder="输入活动描述"></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>开始时间 *</label>
+                            <input type="datetime-local" name="startTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label>结束时间 *</label>
+                            <input type="datetime-local" name="endTime" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>参与次数限制</label>
+                            <input type="number" name="participationLimit" value="0" min="0">
+                            <small>0 表示不限制</small>
+                        </div>
+                        <div class="form-group">
+                            <label>总库存</label>
+                            <input type="number" name="totalStock" value="-1" min="-1">
+                            <small>-1 表示不限制</small>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>规则配置</label>
+                        <div id="rulesContainer">
+                            <div class="rule-item">
+                                <input type="text" placeholder="规则名称" class="rule-name" value="时间规则">
+                                <select class="rule-type">
+                                    <option value="TIME">时间规则</option>
+                                    <option value="AMOUNT">金额规则</option>
+                                    <option value="USER_TYPE">用户类型规则</option>
+                                    <option value="CHANNEL">渠道规则</option>
+                                </select>
+                                <textarea class="rule-config" rows="2" placeholder="规则配置(JSON格式)">{&#13;&#10;  "startTime": "09:00",&#13;&#10;  "endTime": "22:00"&#13;&#10;}</textarea>
+                                <button type="button" class="btn-small btn-danger" onclick="removeRule(this)">删除</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-small" onclick="addRule()">+ 添加规则</button>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">创建活动</button>
+                        <button type="button" class="btn" onclick="resetForm()">重置</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="section">
+                <h2>📋 活动列表</h2>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>类型</th>
+                            <th>状态</th>
+                            <th>有效期</th>
+                            <th>库存</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="campaign : ${campaigns}">
+                            <td th:text="${campaign.id}">1</td>
+                            <td th:text="${campaign.name}">活动名</td>
+                            <td><span class="badge" th:classappend="${campaign.type}" 
+                                     th:text="${campaign.type}">类型</span></td>
+                            <td><span class="status" th:classappend="${campaign.status}"
+                                     th:text="${campaign.status}">状态</span></td>
+                            <td>
+                                <span th:text="${#temporals.format(campaign.startTime, 'MM-dd HH:mm')}">开始</span><br>
+                                <span th:text="${#temporals.format(campaign.endTime, 'MM-dd HH:mm')}">结束</span>
+                            </td>
+                            <td>
+                                <span th:if="${campaign.totalStock > 0}"
+                                      th:text="${campaign.usedStock} + '/' + ${campaign.totalStock}">库存</span>
+                                <span th:if="${campaign.totalStock < 0}">无限制</span>
+                            </td>
+                            <td>
+                                <button class="btn-small" th:if="${campaign.status == 'DRAFT'}"
+                                        th:onclick="'updateStatus(' + ${campaign.id} + ', \"ACTIVE\")'">上线</button>
+                                <button class="btn-small" th:if="${campaign.status == 'ACTIVE'}"
+                                        th:onclick="'updateStatus(' + ${campaign.id} + ', \"PAUSED\")'">暂停</button>
+                                <button class="btn-small" th:if="${campaign.status == 'PAUSED'}"
+                                        th:onclick="'updateStatus(' + ${campaign.id} + ', \"ACTIVE\")'">恢复</button>
+                                <button class="btn-small btn-danger" 
+                                        th:onclick="'deleteCampaign(' + ${campaign.id} + ')'">删除</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div th:if="${#lists.isEmpty(campaigns)}" class="empty">暂无活动</div>
+            </section>
+        </main>
+
+        <footer>
+            <p>营销活动平台 Demo</p>
+        </footer>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
